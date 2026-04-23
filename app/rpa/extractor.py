@@ -99,10 +99,14 @@ def parse_row(row_el: WebElement, row_index: int = -1) -> dict:
         logger.debug("extractor_row_no_cells", row_index=row_index)
         return {}
 
-    # Positional capture — always present, drives raw_row_json
-    positional: dict[str, str] = {f"col_{i}": cell.text.strip() for i, cell in enumerate(cells)}
+    # Positional capture — always present, drives raw_row_json.
+    # Use textContent (not .text) so that cells with style="display:none" are included.
+    positional: dict[str, str] = {
+        f"col_{i}": (cell.get_attribute("textContent") or "").strip()
+        for i, cell in enumerate(cells)
+    }
 
-    # If every visible cell is blank this is a filler/separator row — discard it
+    # If every cell is blank this is a filler/separator row — discard it
     if not any(positional.values()):
         return {}
 
@@ -158,7 +162,8 @@ def _extract_named_columns(cells: list[WebElement], row_el: WebElement) -> dict:
     def _get(index: int | None) -> str | None:
         if index is None or index >= len(cells):
             return None
-        return cells[index].text.strip() or None
+        # Use textContent so hidden cells (display:none) return their content.
+        return (cells[index].get_attribute("textContent") or "").strip() or None
 
     # ── Authorization code ────────────────────────────────────────────────────
     # Stored in a hidden <input class="codigoAut" value="…"> inside the cell.
